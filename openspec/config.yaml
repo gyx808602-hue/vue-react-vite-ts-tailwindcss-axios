@@ -1,0 +1,252 @@
+# ==============================================================
+# OpenSpec 项目配置文件
+# 文档：https://github.com/Fission-AI/OpenSpec/blob/main/docs/customization.md
+# ==============================================================
+
+# 默认使用的工作流 Schema（内置: spec-driven | 自定义: openspec/schemas/<name>/）
+schema: spec-driven
+
+# --------------------------------------------------------------
+# 项目上下文 (context)
+# 在生成所有 artifact 时注入给 AI，帮助它理解项目背景
+# --------------------------------------------------------------
+context: |
+  ## 项目架构：Monorepo（pnpm workspace）
+  仓库名称：vue-react-vite-ts-tailwindcss-axios
+  架构模式：Monorepo，根目录统一管理共享依赖，两个独立子项目各自构建打包
+  语言规范：简体中文注释 + 英文变量名，遵循 conventional commits
+
+  ## Monorepo 根目录结构
+  ```
+  /                               ← 根目录（不运行代码，只管依赖和配置）
+  ├── package.json                ← 根 package，声明 pnpm workspaces + scripts
+  ├── pnpm-workspace.yaml         ← workspace 路径声明
+  ├── tsconfig.base.json          ← 共享 TypeScript 基础配置
+  ├── tailwind.base.css           ← 共享 TailwindCSS v4 主题变量（@theme 定义颜色/字体）
+  ├── postcss.config.base.js      ← 共享 PostCSS 配置（含 oklch polyfill）
+  ├── eslint.config.base.js       ← 共享 ESLint Flat Config 规则（ESLint v9）
+  ├── .prettierrc                 ← 共享 Prettier 格式配置
+  ├── .lintstagedrc.json          ← lint-staged：提交前自动 lint + format
+  ├── packages/
+  │   ├── vue-app/                ← Vue 3 子项目（独立运行/打包）
+  │   └── react-app/             ← React 18 子项目（独立运行/打包）
+  └── openspec/                   ← OpenSpec 变更管理目录
+  ```
+
+  ## 共享依赖（根目录 devDependencies）
+  以下工具在根目录安装，两个子项目共享：
+  - 构建工具：Vite 5+
+  - 语言：TypeScript 5+
+  - 样式：TailwindCSS v4（CSS-first，无需 tailwind.config.js）+ SCSS (sass)
+          + @csstools/postcss-oklab-function（oklch 兼容旧版 Chrome 内核的 polyfill）
+  - HTTP 客户端：Axios（各子项目 src/utils/request.ts 各自封装）
+  - 代码规范：eslint@9 + @eslint/js + eslint-plugin-vue（Vue）/ eslint-plugin-react（React）
+              + typescript-eslint + prettier + eslint-config-prettier
+              + lint-staged + husky（git commit 前自动校验）
+  - 类型工具：@types/node
+
+  ## TailwindCSS v4 核心变化（与 v3 区别）
+  - 无需 tailwind.config.js，改为在 CSS 文件中用 @theme {} 定义设计 token
+  - 入口改为 @import "tailwindcss"（替代 @tailwind base/components/utilities）
+  - 子项目各自的 src/styles/main.css 用 @import 引入共享主题
+  - 共享主题文件：根目录 tailwind.base.css（定义颜色/字体变量，两子项目均引入）
+  - ⚠️ 兼容性注意：v4 默认输出 oklch 色彩，旧版 Chrome（如 Electron 或国产浏览器）不支持
+    解决方案：PostCSS 插件 @csstools/postcss-oklab-function 自动转换为 rgb fallback
+
+  ## ESLint + Prettier 规范要点（正规前端标准）
+  ESLint 职责：检查代码逻辑错误、未使用变量、import 顺序等
+  Prettier 职责：统一格式（缩进、引号、分号、换行），不做逻辑检查
+  两者分工明确，eslint-config-prettier 关闭 ESLint 中与 Prettier 冲突的格式规则
+  关键规则：
+  - 缩进：2 空格
+  - 引号：单引号（JS/TS），双引号（JSX/模板属性）
+  - 分号：不加（no-semi）
+  - 行尾逗号：trailing comma = 'es5'
+  - 最大行宽：100 字符
+  - import 排序：eslint-plugin-import（先三方包，再内部模块，再相对路径）
+  - Vue 规范：vue/recommended + vue/define-macros-order
+  - React 规范：react/recommended + react-hooks/rules-of-hooks + react-hooks/exhaustive-deps
+
+  ---
+
+  ## 子项目 A：packages/vue-app/（Vue 3）
+  适用场景：选用 Vue 3 的业务项目
+  ```
+  packages/vue-app/
+  ├── package.json               ← 仅声明 Vue 专属依赖
+  ├── eslint.config.js           ← extends 根 eslint.config.base.js + vue 插件
+  ├── vite.config.ts             ← Vite 配置 + @vitejs/plugin-vue
+  ├── postcss.config.js          ← extends 根 postcss.config.base.js
+  ├── tsconfig.json              ← extends ../../tsconfig.base.json
+  ├── index.html
+  └── src/
+      ├── main.ts                ← 入口：createApp(App).use(i18n).use(router).use(pinia)
+      ├── App.vue
+      ├── styles/
+      │   └── main.css           ← @import "../../tailwind.base.css"; @import "tailwindcss";
+      ├── i18n/                  ← 多语言（国际化）入口
+      │   ├── index.ts           ← createI18n() 实例，挂载到 main.ts
+      │   └── locales/
+      │       ├── zh-CN.ts       ← 中文（默认）
+      │       └── en-US.ts       ← 英文
+      ├── features/              ← 按功能模块拆分（Feature-Based）
+      │   ├── user/              ← 用户管理模块（自给自足）
+      │   │   ├── api.ts         ← 用户相关接口
+      │   │   ├── types.ts       ← 用户相关类型
+      │   │   ├── store.ts       ← useUserStore（Pinia）
+      │   │   ├── components/    ← 用户专属组件
+      │   │   └── index.ts       ← barrel export（统一对外导出）
+      │   └── order/             ← 订单模块，同上结构
+      ├── views/                 ← 路由页面（只组合 features 中的组件）
+      ├── components/            ← 跨模块公共组件（BaseTable / BaseForm 等）
+      ├── composables/           ← 跨模块公共 Composable（useRequest / usePagination）
+      ├── layouts/               ← 布局框架（SidebarLayout / BlankLayout）
+      ├── router/                ← Vue Router 4（index.ts + routes.ts）
+      ├── utils/                 ← 工具函数（request.ts / auth.ts / storage.ts）
+      └── types/                 ← 全局 TypeScript 类型定义（*.d.ts）
+  ```
+  Vue 专属依赖（packages/vue-app/package.json dependencies）：
+  - vue@3、vue-router@4、pinia
+  - element-plus（组件库）
+  - vue-i18n@9（多语言，挂载到 main.ts）
+  - @vitejs/plugin-vue
+  - @vueuse/core（Composable 工具库）
+  - eslint-plugin-vue（ESLint Vue 规则）
+
+  Vue 专属约定：
+  - 组件命名：PascalCase，使用 <script setup lang="ts">
+  - Composable 命名：use + 功能名（如 useAuth、useTable）
+  - Store 命名：useXxxStore（如 useUserStore）
+  - 路由懒加载：() => import('./views/XxxPage.vue')
+  - 样式：TailwindCSS utility 优先，复杂布局用 SCSS scoped + @reference "tailwindcss"
+
+  ---
+
+  ## 子项目 B：packages/react-app/（React 18）
+  适用场景：选用 React 18 的业务项目
+  ```
+  packages/react-app/
+  ├── package.json               ← 仅声明 React 专属依赖
+  ├── eslint.config.js           ← extends 根 eslint.config.base.js + react 插件
+  ├── vite.config.ts             ← Vite 配置 + @vitejs/plugin-react
+  ├── postcss.config.js          ← extends 根 postcss.config.base.js
+  ├── tsconfig.json              ← extends ../../tsconfig.base.json
+  ├── index.html
+  └── src/
+      ├── main.tsx               ← 入口：ReactDOM.createRoot(...).render(<I18nProvider><App /></I18nProvider>)
+      ├── App.tsx
+      ├── styles/
+      │   └── main.css           ← @import "../../tailwind.base.css"; @import "tailwindcss";
+      ├── i18n/                  ← 多语言（国际化）入口
+      │   ├── index.ts           ← i18next 初始化实例
+      │   └── locales/
+      │       ├── zh-CN.ts       ← 中文（默认）
+      │       └── en-US.ts       ← 英文
+      ├── features/              ← 按功能模块拆分（Feature-Based）
+      │   ├── user/              ← 用户管理模块（自给自足）
+      │   │   ├── api.ts         ← 用户相关接口
+      │   │   ├── types.ts       ← 用户相关类型
+      │   │   ├── slice.ts       ← userSlice（Redux Toolkit）
+      │   │   ├── components/    ← 用户专属组件（.tsx）
+      │   │   └── index.ts       ← barrel export（统一对外导出）
+      │   └── order/             ← 订单模块，同上结构
+      ├── pages/                 ← 路由页面（只组合 features 中的组件）
+      ├── components/            ← 跨模块公共组件（BaseTable / BaseForm 等）
+      ├── hooks/                 ← 跨模块公共 Hooks（useRequest / usePagination）
+      ├── layouts/               ← 布局框架（SidebarLayout / BlankLayout）
+      ├── router/                ← React Router 6（index.tsx + routes.tsx）
+      ├── utils/                 ← 工具函数（request.ts / auth.ts / storage.ts）
+      └── types/                 ← 全局 TypeScript 类型定义（*.d.ts）
+  ```
+  React 专属依赖（packages/react-app/package.json dependencies）：
+  - react@18、react-dom@18、react-router-dom@6
+  - @reduxjs/toolkit、react-redux
+  - antd（Ant Design 5）
+  - i18next + react-i18next（多语言，Provider 包裹 App）
+  - @vitejs/plugin-react
+  - @types/react、@types/react-dom
+  - eslint-plugin-react + eslint-plugin-react-hooks（ESLint React 规则）
+
+  React 专属约定：
+  - 组件命名：PascalCase 函数组件，文件扩展名 .tsx
+  - Hook 命名：use + 功能名（如 useAuth、useTable）
+  - Slice 命名：xxxSlice（如 userSlice、orderSlice）
+  - 路由懒加载：React.lazy(() => import('./pages/XxxPage'))
+  - 样式：TailwindCSS className 优先，复杂样式用 CSS Module（.module.css）
+
+  ---
+
+  ## 通用开发约定（两个子项目均适用）
+  - 模块拆分：Feature-Based（features/<module>/api+types+store+components+index.ts）
+    └── features 内部：高内聚；components/（公共组件）：低耦合；views/pages/：只组合不写逻辑
+  - API 函数命名：动词 + 名词（如 getUserList、createOrder）
+  - 所有异步请求必须处理 loading / error 状态，不允许裸写 try/catch
+  - 禁止在组件内直接调用 axios，必须通过 features/<module>/api.ts 调用
+  - 多语言：所有用户可见文案禁止硬编码字符串，必须通过 i18n t('key') 调用
+    └── i18n key 命名：模块.操作.描述（如 user.form.namePlaceholder）
+  - ESLint：代码提交前自动运行（husky pre-commit + lint-staged）
+    └── 禁止 any（@typescript-eslint/no-explicit-any）
+    └── 禁止未使用变量（@typescript-eslint/no-unused-vars）
+    └── import 顺序：三方库 → 内部 features → 相对路径（eslint-plugin-import）
+
+  ## 后端接口规范
+  - RESTful 风格，基础路径：/api/v1/
+  - 响应结构：{ code: number, data: T, message: string }
+  - 认证方式：JWT Token，存放于 localStorage，请求头 Authorization: Bearer <token>
+
+  ## 运行命令
+  - 运行 Vue 子项目：pnpm --filter vue-app dev
+  - 运行 React 子项目：pnpm --filter react-app dev
+  - 打包 Vue 子项目：pnpm --filter vue-app build
+  - 打包 React 子项目：pnpm --filter react-app build
+  - 安装共享依赖：pnpm add -Dw <package>（-w 表示安装到根）
+  - 安装 Vue 专属依赖：pnpm --filter vue-app add <package>
+  - 安装 React 专属依赖：pnpm --filter react-app add <package>
+
+# --------------------------------------------------------------
+# 每个 artifact 的专属规则 (rules)
+# 只在对应 artifact 生成时注入，不会影响其他 artifact
+# 可配置的 key：proposal | specs | design | tasks
+# --------------------------------------------------------------
+rules:
+
+  # 变更提案：说明 Why（为什么做这个需求）
+  proposal:
+    - 必须在标题下方标明目标子项目（vue-app / react-app / 两者）
+    - 必须包含"背景与动机"章节，说明业务价值
+    - 必须包含"Non-Goals（非目标）"章节，明确边界
+    - 必须说明对现有页面、路由、接口的影响范围
+    - 提案控制在 600 字以内，简洁清晰
+    - 如涉及破坏性变更（Breaking Change），须在开头用 ⚠️ 标注
+
+  # 需求规格：说明 What（做什么，验收标准）
+  specs:
+    - 使用 Given / When / Then 格式描述每个场景
+    - 每个场景需覆盖正常流程和异常流程（如接口报错、空数据）
+    - 涉及权限控制的功能，须包含"无权限"场景
+    - 涉及分页列表的功能，须说明分页参数（page、pageSize、total）行为
+    - 引用已有组件时，注明完整文件路径（如 packages/vue-app/src/components/BaseTable.vue）
+
+  # 技术设计：说明 How（怎么做，技术方案）
+  design:
+    - 必须在开头声明涉及的子项目（vue-app / react-app）
+    - 必须说明新功能放在哪个 features/<module>/ 下，还是公共 components/
+    - 必须包含"模块结构"章节（features 目录树：api/types/store/components/index）
+    - 必须包含"接口设计"章节（Request / Response TypeScript 类型定义）
+    - 必须包含"状态管理"章节（Vue 用 Pinia / React 用 Redux Toolkit，数据流说明）
+    - 必须包含"多语言"章节（新增哪些 i18n key，放在 zh-CN.ts / en-US.ts 哪个命名空间）
+    - Vue 项目样式：TailwindCSS utility 优先，复杂布局用 SCSS scoped
+    - React 项目样式：TailwindCSS className 优先，复杂样式用 CSS Module
+    - 优先复用 components/（公共组件），不在 features 内重复造轮子
+    - 涉及性能优化时，说明具体手段（虚拟滚动、懒加载、防抖等）
+
+  # 任务拆解：执行清单
+  tasks:
+    - 任务开头标明所在子项目路径（packages/vue-app 或 packages/react-app）
+    - 每个任务必须是原子操作，预计完成时间 ≤ 2 小时
+    - 任务按"接口层 → 类型定义 → Store → 组件 → 路由 → 测试"顺序排列
+    - 每个任务需标明负责的完整文件路径
+    - 必须包含"验证步骤"：包含启动命令（pnpm --filter xxx dev）和浏览器操作步骤
+    - 涉及新增路由须包含路由配置任务
+    - 涉及权限须包含菜单/按钮权限配置任务
+    - 涉及新增依赖须包含 pnpm 安装命令（注意区分根依赖和子项目依赖）
