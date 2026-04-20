@@ -1,0 +1,47 @@
+{
+  "name": "vue-react-monorepo",
+  "private": true,
+  "type": "module",
+  "version": "1.0.0",
+  "description": "Vue 3 + React 18 Monorepo (pnpm workspace)",
+  "scripts": {
+    "dev:vue": "pnpm --filter vue-app dev",
+    "dev:react": "pnpm --filter react-app dev",
+    "build:vue": "pnpm --filter vue-app build",
+    "build:react": "pnpm --filter react-app build",
+    "lint:vue": "pnpm --filter vue-app exec eslint src --max-warnings 0",
+    "lint:react": "pnpm --filter react-app exec eslint src --max-warnings 0",
+    "lint": "pnpm lint:vue && pnpm lint:react",
+    "format": "prettier --write \"packages/**/src/**/*.{ts,tsx,vue,css,scss}\""
+  },
+  "devDependencies": {
+    "@csstools/postcss-oklab-function": "^5.0.3",
+    "@eslint/js": "^10.0.1",
+    "@tailwindcss/postcss": "^4.2.2",
+    "@types/node": "^25.6.0",
+    "eslint": "^10.2.1",
+    "eslint-config-prettier": "^10.1.8",
+    "eslint-import-resolver-typescript": "^4.4.4",
+    "eslint-plugin-import": "^2.32.0",
+    "prettier": "^3.8.3",
+    "tailwindcss": "^4.2.2",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.58.2"
+  },
+  "pnpm": {
+    "peerDependencyRules": {
+      "allowedVersions": {
+        "eslint-plugin-react>eslint": "10",
+        "eslint-plugin-react-hooks>eslint": "10",
+        "eslint-plugin-import>eslint": "10",
+        "eslint-plugin-vue>eslint": "10"
+      }
+    },
+    "overrides": {
+      "glob": "^10.4.5",
+      "rimraf": "^5.0.10",
+      "@humanwhocodes/config-array": "npm:@eslint/config-array@^0.20.0",
+      "@humanwhocodes/object-schema": "npm:@eslint/object-schema@^2.1.6"
+    }
+  }
+}

@@ -1,0 +1,73 @@
+/* ============================================================
+ * TailwindCSS v4 入口
+ * 注：TailwindCSS v4 通过 vite.config.ts 中配置 css.postcss 加载共享主题
+ * 共享 token 直接在此文件内定义（避免跨包 @import 路径解析问题）
+ * ============================================================ */
+@import 'tailwindcss';
+
+/* 共享主题 token（与 tailwind.base.css 保持同步） */
+@theme {
+  /* 主色调 */
+  --color-primary: hsl(210 100% 50%);
+  --color-primary-hover: hsl(210 100% 42%);
+  --color-primary-light: hsl(210 100% 95%);
+
+  /* 功能色 */
+  --color-success: hsl(140 65% 42%);
+  --color-warning: hsl(40 90% 52%);
+  --color-danger: hsl(0 78% 55%);
+  --color-info: hsl(200 60% 50%);
+
+  /* 中性色 */
+  --color-text-primary: hsl(220 15% 15%);
+  --color-text-secondary: hsl(220 10% 45%);
+  --color-text-placeholder: hsl(220 10% 65%);
+  --color-border: hsl(220 15% 88%);
+  --color-bg-base: hsl(220 20% 98%);
+  --color-bg-card: hsl(0 0% 100%);
+
+  /* 字体 */
+  --font-sans: 'Inter', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
+
+  /* 圆角 */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+}
+
+/* 全局基础样式 */
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  html {
+    font-family: var(--font-sans);
+    color: var(--color-text-primary);
+    background-color: var(--color-bg-base);
+  }
+
+  body {
+    margin: 0;
+    padding: 0;
+    line-height: 1.6;
+  }
+
+  /* 滚动条美化 */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: var(--color-border);
+    border-radius: 3px;
+  }
+}

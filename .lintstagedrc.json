@@ -1,0 +1,13 @@
+{
+  "packages/vue-app/src/**/*.{ts,vue}": [
+    "eslint --fix",
+    "prettier --write"
+  ],
+  "packages/react-app/src/**/*.{ts,tsx}": [
+    "eslint --fix",
+    "prettier --write"
+  ],
+  "packages/**/src/**/*.{css,scss}": [
+    "prettier --write"
+  ]
+}

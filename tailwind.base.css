@@ -1,0 +1,34 @@
+/* ============================================================
+ * 共享 TailwindCSS v4 主题 token
+ * 子项目在 src/styles/main.css 中 @import 此文件
+ * 使用 hsl 色值，避免 oklch 在旧版浏览器的兼容问题
+ * ============================================================ */
+@theme {
+  /* 主色调 */
+  --color-primary: hsl(210 100% 50%);
+  --color-primary-hover: hsl(210 100% 42%);
+  --color-primary-light: hsl(210 100% 95%);
+
+  /* 功能色 */
+  --color-success: hsl(140 65% 42%);
+  --color-warning: hsl(40 90% 52%);
+  --color-danger: hsl(0 78% 55%);
+  --color-info: hsl(200 60% 50%);
+
+  /* 中性色 */
+  --color-text-primary: hsl(220 15% 15%);
+  --color-text-secondary: hsl(220 10% 45%);
+  --color-text-placeholder: hsl(220 10% 65%);
+  --color-border: hsl(220 15% 88%);
+  --color-bg-base: hsl(220 20% 98%);
+  --color-bg-card: hsl(0 0% 100%);
+
+  /* 字体 */
+  --font-sans: 'Inter', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
+
+  /* 间距 / 圆角 */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+}
